@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Fav-le 🌸</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Lato:wght@300;400;700&display=swap" rel="stylesheet" />
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/framer-motion/10.16.4/framer-motion.umd.js"></script>
+
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --cream: #fdf6ee;
+    --cream-dark: #f5e8d4;
+    --blue-light: #b8d4e8;
+    --blue-mid: #7aaecb;
+    --blue-deep: #4a7fa0;
+    --blue-soft: #d6eaf8;
+    --rose: #e8c4c4;
+    --rose-mid: #d49a9a;
+    --rose-deep: #d38181;
+    --text: #3a2e2e;
+    --text-soft: #7a6a6a;
+    --green: #7fc4a0;
+    --yellow: #e8cc7a;
+    --grey: #b0a8a0;
+    --border: #d0c4b8;
+    --shadow: rgba(100, 80, 70, 0.1);
+  }
+
+  body {
+    background: var(--cream);
+    font-family: 'Lato', sans-serif;
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* floral bg pattern */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      radial-gradient(ellipse at 20% 10%, rgba(184,212,232,0.25) 0%, transparent 55%),
+      radial-gradient(ellipse at 80% 80%, rgba(232,196,196,0.2) 0%, transparent 50%),
+      radial-gradient(ellipse at 60% 20%, rgba(212,224,212,0.15) 0%, transparent 40%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  #root { position: relative; z-index: 1; }
+
+  /* ── confetti canvas ── */
+  #confetti-canvas {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 9999;
+  }
+
+  /* ── header ── */
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 9px 24px 7px;
+    border-bottom: 1.5px solid var(--border);
+    background: rgba(253,246,238,0.85);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .logo {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 2rem;
+    font-weight: 600;
+    color: var(--rose-deep);
+    letter-spacing: 0px;
+    display: flex;
+    align-items: baseline;
+    gap: 2px;
+  }
+  .logo span { color: var(--rose-mid); font-style: italic; }
+
+  .header-right { display: flex; align-items: center; gap: 12px; }
+
+  .music-btn {
+    background: var(--blue-soft);
+    border: 1.5px solid var(--blue-light);
+    border-radius: 50px;
+    padding: 7px 16px;
+    cursor: pointer;
+    font-family: 'Lato', sans-serif;
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    color: var(--blue-deep);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.2s;
+  }
+  .music-btn:hover { background: var(--blue-light); transform: scale(1.04); }
+
+  /* ── board ── */
+  .board-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    padding: 12px 8px 6px;
+  }
+
+  .row {
+    display: flex;
+    gap: 6px;
+  }
+
+  .tile {
+    width: 58px;
+    height: 58px;
+    border-radius: 12px;
+    border: 2px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    line-height: 1;
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.6rem;
+    font-weight: 600;
+    background: white;
+    color: var(--text);
+    transition: border-color 0.15s, background 0.3s, color 0.3s, transform 0.15s;
+    position: relative;
+    overflow: hidden;
+    user-select: none;
+  }
+
+  .tile.filled {
+    border-color: var(--blue-mid);
+    background: rgba(214,234,248,0.35);
+    transform: scale(1.04);
+  }
+
+  .tile.correct {
+    background: var(--green);
+    border-color: #5aaa80;
+    color: white;
+  }
+  .tile.present {
+    background: var(--yellow);
+    border-color: #c8a840;
+    color: white;
+  }
+  .tile.absent {
+    background: var(--grey);
+    border-color: #958d85;
+    color: white;
+  }
+
+  /* flip animation */
+  .tile.reveal {
+    animation: flip 0.5s ease forwards;
+  }
+  @keyframes flip {
+    0%   { transform: rotateX(0deg); }
+    50%  { transform: rotateX(-90deg); background: var(--cream); }
+    100% { transform: rotateX(0deg); }
+  }
+
+  /* pop on type */
+  @keyframes pop {
+    0%   { transform: scale(1); }
+    50%  { transform: scale(1.12); }
+    100% { transform: scale(1.04); }
+  }
+  .tile.pop { animation: pop 0.1s ease; }
+
+  /* bounce on win */
+  @keyframes bounce-win {
+    0%,100% { transform: translateY(0); }
+    30%     { transform: translateY(-14px); }
+    60%     { transform: translateY(-6px); }
+  }
+  .tile.win-bounce { animation: bounce-win 0.6s ease forwards; }
+
+  /* shake on invalid */
+  @keyframes shake {
+    0%,100% { transform: translateX(0); }
+    20%     { transform: translateX(-8px); }
+    40%     { transform: translateX(8px); }
+    60%     { transform: translateX(-5px); }
+    80%     { transform: translateX(5px); }
+  }
+  .row.shake { animation: shake 0.4s ease; }
+
+  /* ── message ── */
+  .message-box {
+    min-height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .message {
+    background: rgba(253,246,238,0.95);
+    border: 1.5px solid var(--border);
+    border-radius: 50px;
+    padding: 8px 22px;
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+    font-size: 0.95rem;
+    color: var(--blue-deep);
+    box-shadow: 0 2px 12px var(--shadow);
+    animation: fadeUp 0.35s ease forwards;
+  }
+  @keyframes fadeUp {
+    from { opacity:0; transform:translateY(8px); }
+    to   { opacity:1; transform:translateY(0); }
+  }
+
+  /* ── win overlay ── */
+  .win-banner {
+    background: linear-gradient(160deg, rgba(214,234,248,0.92) 0%, rgba(253,246,238,0.97) 60%, rgba(232,212,212,0.85) 100%);
+    border: 1.5px solid var(--blue-light);
+    border-radius: 20px;
+    padding: 18px 28px;
+    text-align: center;
+    box-shadow: 0 4px 24px rgba(100,80,70,0.1);
+    animation: fadeUp 0.4s ease forwards;
+    margin: 4px 16px;
+  }
+  .win-banner.lose {
+    background: linear-gradient(160deg, rgba(232,212,212,0.92) 0%, rgba(253,246,238,0.97) 60%, rgba(214,234,248,0.85) 100%);
+    border-color: var(--rose);
+  }
+  .win-banner h2 {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.5rem;
+    font-weight: 600;
+    color: var(--blue-deep);
+    margin-bottom: 4px;
+  }
+  .win-banner p {
+    font-size: 0.85rem;
+    color: var(--text-soft);
+    margin-bottom: 12px;
+  }
+  .new-game-btn {
+    background: var(--blue-deep);
+    color: white;
+    border: none;
+    border-radius: 50px;
+    padding: 9px 24px;
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 0.3px;
+  }
+  .new-game-btn:hover { background: var(--blue-mid); transform: scale(1.05); }
+
+  /* ── keyboard ── */
+  .keyboard {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 16px 20px;
+  }
+  .kb-row { display: flex; gap: 5px; }
+
+  .kb-key {
+    height: 54px;
+    min-width: 36px;
+    padding: 0 10px;
+    border-radius: 10px;
+    border: 1.5px solid var(--border);
+    background: white;
+    color: var(--text);
+    font-family: 'Lato', sans-serif;
+    font-size: 0.8rem;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.18s;
+    user-select: none;
+    letter-spacing: 0.5px;
+  }
+  .kb-key:hover { background: var(--blue-soft); transform: translateY(-2px); }
+  .kb-key:active { transform: scale(0.95); }
+  .kb-key.wide { min-width: 58px; font-size: 0.7rem; }
+
+  .kb-key.correct { background: var(--green); border-color: #5aaa80; color: white; }
+  .kb-key.present { background: var(--yellow); border-color: #c8a840; color: white; }
+  .kb-key.absent  { background: var(--grey);   border-color: #958d85; color: white; }
+
+  /* ── floral decorations ── */
+  .floral {
+    text-align: center;
+    font-size: 1.1rem;
+    letter-spacing: 6px;
+    color: var(--rose-mid);
+    opacity: 0.7;
+  }
+</style>
+</head>
+<body>
+<canvas id="confetti-canvas"></canvas>
+<div id="root"></div>
+
+<script type="text/babel">
+const { useState, useEffect, useCallback, useRef } = React;
+
+// ── word list (inline, mimicking words.json) ──────────────────────────
+const WORDS = ["NURSE", "HEART", "MODAL", "RYANS", "PEARL", "BLUSH", "DANCE", "FLORA", "MACON", "CHESS", "TULIP", "SNOWY",
+"KITTY", "CAKES", "WHITE", "CUTIE", "CLINIC", "DRESS", "MINOR", "EPSTIEN", "AWAKE", "DATES", "BOBAS", "FUCKABLE", "BOOBA",
+"BOOBS", "PUSSY", "WENUS", "PASCAL VAN HENTENRYCK"
+];
+
+const ROWS = 6;
+const COLS = 5;
+const KB_ROWS = [
+  ['Q','W','E','R','T','Y','U','I','O','P'],
+  ['A','S','D','F','G','H','J','K','L'],
+  ['ENTER','Z','X','C','V','B','N','M','⌫'],
+];
+
+function pickWord() { return WORDS[Math.floor(Math.random() * WORDS.length)]; }
+
+// ── Confetti ──────────────────────────────────────────────────────────
+function launchConfetti() {
+  const canvas = document.getElementById('confetti-canvas');
+  const ctx = canvas.getContext('2d');
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+
+  const COLORS = ['#b8d4e8','#7aaecb','#e8c4c4','#d49a9a','#7fc4a0','#e8cc7a','#c8b8e0','#f5e8d4'];
+  const particles = Array.from({length: 140}, () => ({
+    x: Math.random() * canvas.width,
+    y: -10 - Math.random() * 200,
+    r: 5 + Math.random() * 7,
+    d: 2 + Math.random() * 3,
+    color: COLORS[Math.floor(Math.random() * COLORS.length)],
+    tilt: Math.random() * 10 - 5,
+    tiltAngle: 0,
+    tiltInc: 0.07 + Math.random() * 0.05,
+    shape: Math.random() > 0.5 ? 'rect' : 'circle',
+  }));
+
+  let frame;
+  let elapsed = 0;
+  function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    particles.forEach(p => {
+      ctx.beginPath();
+      ctx.fillStyle = p.color;
+      if (p.shape === 'circle') {
+        ctx.arc(p.x, p.y, p.r, 0, 2*Math.PI);
+      } else {
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.tiltAngle);
+        ctx.fillRect(-p.r/2, -p.r/2, p.r, p.r * 1.6);
+        ctx.restore();
+      }
+      ctx.fill();
+    });
+    particles.forEach(p => {
+      p.tiltAngle += p.tiltInc;
+      p.y += p.d + Math.sin(elapsed * 0.02 + p.x) * 0.5;
+      p.x += Math.sin(elapsed * 0.01 + p.y * 0.01) * 0.6;
+      p.tilt = Math.sin(p.tiltAngle) * 12;
+      if (p.y > canvas.height + 20) { p.y = -10; p.x = Math.random() * canvas.width; }
+    });
+    elapsed++;
+    if (elapsed < 420) frame = requestAnimationFrame(draw);
+    else { ctx.clearRect(0, 0, canvas.width, canvas.height); }
+  }
+  if (frame) cancelAnimationFrame(frame);
+  draw();
+}
+
+// ── evaluate guess ────────────────────────────────────────────────────
+function evaluate(guess, answer) {
+  const result = Array(COLS).fill('absent');
+  const ansArr = answer.split('');
+  const used = Array(COLS).fill(false);
+
+  // greens first
+  for (let i = 0; i < COLS; i++) {
+    if (guess[i] === ansArr[i]) { result[i] = 'correct'; used[i] = true; }
+  }
+  // yellows
+  for (let i = 0; i < COLS; i++) {
+    if (result[i] === 'correct') continue;
+    for (let j = 0; j < COLS; j++) {
+      if (!used[j] && guess[i] === ansArr[j]) {
+        result[i] = 'present'; used[j] = true; break;
+      }
+    }
+  }
+  return result;
+}
+
+// ── Main App ──────────────────────────────────────────────────────────
+function App() {
+  const [answer, setAnswer] = useState(() => pickWord());
+  const [board, setBoard] = useState(() => Array(ROWS).fill(null).map(() => Array(COLS).fill('')));
+  const [states, setStates] = useState(() => Array(ROWS).fill(null).map(() => Array(COLS).fill('')));
+  const [currentRow, setCurrentRow] = useState(0);
+  const [currentCol, setCurrentCol] = useState(0);
+  const [locked, setLocked] = useState(false); // true while revealing
+  const [shakeRow, setShakeRow] = useState(-1);
+  const [bounceRow, setBounceRow] = useState(-1);
+  const [revealRow, setRevealRow] = useState(-1);
+  const [keyStates, setKeyStates] = useState({});
+  const [message, setMessage] = useState('');
+  const [gameOver, setGameOver] = useState(false);
+  const [won, setWon] = useState(false);
+  const [musicOn, setMusicOn] = useState(false);
+  const audioRef = useRef(null);
+
+  // music toggle
+  const audioCtxRef = useRef(null);
+  const musicIntervalRef = useRef(null);
+
+  const stopMusic = useCallback(() => {
+    if (audioCtxRef.current) {
+      // HTML5 Audio uses .pause(), not .close()
+      audioCtxRef.current.pause();
+      audioCtxRef.current.currentTime = 0; // Optional: Reset to beginning
+      audioCtxRef.current = null;
+    }
+    if (musicIntervalRef.current) {
+      clearInterval(musicIntervalRef.current);
+    }
+  }, []);
+
+  const playMusic = useCallback(() => {
+    stopMusic();
+
+    const audio = new Audio('bridgerton.mp3');
+    audio.loop = true;
+    audio.volume = 0.4;
+
+    // Store the Audio object in the ref
+    audioCtxRef.current = audio;
+
+    audio.play().catch((err) => {
+      console.warn("Playback blocked. Waiting for user interaction.", err);
+    });
+  }, [stopMusic]);
+
+  const toggleMusic = useCallback(() => {
+    if (musicOn) { stopMusic(); setMusicOn(false); }
+    else { playMusic(); setMusicOn(true); }
+  }, [musicOn, playMusic, stopMusic]);
+
+  const hasInteracted = useRef(false); // Add this near your other refs
+
+  useEffect(() => {
+    const startMusic = () => {
+      // If we've already handled the first interaction, stop here.
+      if (hasInteracted.current) return;
+      
+      hasInteracted.current = true;
+      
+      // Only auto-play if the user hasn't manually messed with the toggle yet
+      setMusicOn(true);
+      playMusic();
+
+      // Clean up listeners immediately
+      window.removeEventListener('mousedown', startMusic);
+      window.removeEventListener('keydown', startMusic);
+    };
+
+    window.addEventListener('mousedown', startMusic);
+    window.addEventListener('keydown', startMusic);
+
+    return () => {
+      window.removeEventListener('mousedown', startMusic);
+      window.removeEventListener('keydown', startMusic);
+    };
+  }, [playMusic]); // Removed musicOn from dependencies to prevent re-attaching
+
+  // show message briefly
+  const showMessage = useCallback((msg, duration = 1800) => {
+    setMessage(msg);
+    setTimeout(() => setMessage(''), duration);
+  }, []);
+
+  // submit guess
+  const submitGuess = useCallback(() => {
+    if (locked || gameOver) return;
+    const guess = board[currentRow].join('');
+    if (guess.length < COLS) { showMessage('Not enough letters'); setShakeRow(currentRow); setTimeout(() => setShakeRow(-1), 500); return; }
+    // Accept any valid 5-letter alphabetical entry — no dictionary restriction
+
+    setLocked(true);
+    const result = evaluate(guess, answer);
+
+    // reveal tiles one by one
+    setRevealRow(currentRow);
+    const newStates = states.map(r => [...r]);
+
+    result.forEach((st, ci) => {
+      setTimeout(() => {
+        newStates[currentRow][ci] = st;
+        setStates(prev => {
+          const copy = prev.map(r => [...r]);
+          copy[currentRow][ci] = st;
+          return copy;
+        });
+      }, ci * 300);
+    });
+
+    setTimeout(() => {
+      setRevealRow(-1);
+      // update key states (priority: correct > present > absent)
+      setKeyStates(prev => {
+        const next = {...prev};
+        result.forEach((st, ci) => {
+          const letter = guess[ci];
+          const priority = {correct: 3, present: 2, absent: 1};
+          if (!next[letter] || priority[st] > priority[next[letter]]) next[letter] = st;
+        });
+        return next;
+      });
+
+      const isWin = result.every(s => s === 'correct');
+      if (isWin) {
+        setBounceRow(currentRow);
+        setTimeout(() => setBounceRow(-1), 800);
+        setTimeout(() => { setWon(true); setGameOver(true); launchConfetti(); }, 400);
+      } else if (currentRow >= ROWS - 1) {
+        showMessage(`The word was ${answer}`, 3500);
+        setGameOver(true);
+      } else {
+        setCurrentRow(r => r + 1);
+        setCurrentCol(0);
+      }
+      setLocked(false);
+    }, COLS * 300 + 150);
+  }, [locked, gameOver, board, currentRow, answer, states, showMessage]);
+
+  // handle key
+  const handleKey = useCallback((key) => {
+    if (locked || gameOver) return;
+    if (key === 'ENTER') { submitGuess(); return; }
+    if (key === '⌫' || key === 'BACKSPACE') {
+      if (currentCol === 0) return;
+      setBoard(prev => {
+        const copy = prev.map(r => [...r]);
+        copy[currentRow][currentCol - 1] = '';
+        return copy;
+      });
+      setCurrentCol(c => c - 1);
+      return;
+    }
+    if (/^[A-Z]$/.test(key) && currentCol < COLS) {
+      setBoard(prev => {
+        const copy = prev.map(r => [...r]);
+        copy[currentRow][currentCol] = key;
+        return copy;
+      });
+      setCurrentCol(c => c + 1);
+    }
+  }, [locked, gameOver, currentCol, currentRow, submitGuess]);
+
+  // physical keyboard
+  useEffect(() => {
+    const handler = (e) => {
+      const k = e.key.toUpperCase();
+      if (k === 'ENTER' || k === 'BACKSPACE' || /^[A-Z]$/.test(k)) handleKey(k);
+    };
+    window.addEventListener('keydown', handler);
+    return () => window.removeEventListener('keydown', handler);
+  }, [handleKey]);
+
+  const resetGame = () => {
+    setAnswer(pickWord());
+    setBoard(Array(ROWS).fill(null).map(() => Array(COLS).fill('')));
+    setStates(Array(ROWS).fill(null).map(() => Array(COLS).fill('')));
+    setCurrentRow(0); setCurrentCol(0);
+    setLocked(false); setShakeRow(-1); setBounceRow(-1);
+    setKeyStates({}); setMessage(''); setGameOver(false); setWon(false);
+  };
+
+  const WIN_MESSAGES = ['Oh my lawd!', 'You clever cutie!', 'Splendid, darling!', 'Smartypants!', 'Clever pookie!'];
+
+  return (
+    <div>
+      {/* Header */}
+      <header className="header">
+        <div className="logo">Fav<span>-le</span></div>
+        <div className="header-right">
+          <button className="music-btn" onClick={toggleMusic}>
+            {musicOn ? '♪ Music On' : '♪ Music Off'}
+          </button>
+        </div>
+      </header>
+
+      {/* Board */}
+      <div className="board-wrap">
+        <div className="floral">· · ·</div>
+        {board.map((row, ri) => (
+          <div
+            key={ri}
+            className={`row${shakeRow === ri ? ' shake' : ''}`}
+          >
+            {row.map((letter, ci) => {
+              const state = states[ri][ci];
+              const isCurrentRow = ri === currentRow;
+              const isRevealing = revealRow === ri;
+              const isBouncing = bounceRow === ri;
+              let cls = 'tile';
+              if (state) cls += ` ${state}`;
+              else if (letter) cls += ' filled';
+              if (isRevealing && state) cls += ' reveal';
+              if (isBouncing) cls += ' win-bounce';
+              const delay = isRevealing ? `${ci * 0.3}s` : isBouncing ? `${ci * 0.08}s` : '0s';
+              return (
+                <div
+                  key={ci}
+                  className={cls}
+                  style={{ animationDelay: delay }}
+                >
+                  {letter}
+                </div>
+              );
+            })}
+          </div>
+        ))}
+        <div className="floral">· · ·</div>
+      </div>
+
+      {/* Message / Win Banner */}
+      <div style={{padding: '0 16px'}}>
+        {won && (
+          <div className="win-banner">
+            <h2>{WIN_MESSAGES[Math.floor(Math.random() * WIN_MESSAGES.length)]}</h2>
+            <p>You found the word in {currentRow + 1} {currentRow === 0 ? 'try' : 'tries'}.</p>
+            <button className="new-game-btn" onClick={resetGame}>Play Again</button>
+          </div>
+        )}
+        {!won && gameOver && (
+          <div className="win-banner lose">
+            <h2>Oh dear...</h2>
+            <p>The word was <strong>{answer}</strong> — better luck next time.</p>
+            <button className="new-game-btn" onClick={resetGame}>Try Again</button>
+          </div>
+        )}
+        {message && !gameOver && (
+          <div className="message-box"><div className="message">{message}</div></div>
+        )}
+      </div>
+
+      {/* Keyboard */}
+      <div className="keyboard">
+        {KB_ROWS.map((row, ri) => (
+          <div key={ri} className="kb-row">
+            {row.map(key => (
+              <button
+                key={key}
+                className={`kb-key${key.length > 1 ? ' wide' : ''}${keyStates[key] ? ` ${keyStates[key]}` : ''}`}
+                onClick={() => handleKey(key)}
+              >
+                {key}
+              </button>
+            ))}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>
